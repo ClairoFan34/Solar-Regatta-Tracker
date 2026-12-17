@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solar Regatta taskboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0f1115);--card:light-dark(#fff,#181b21);--ink:light-dark(#0f172a,#e6e8ec);--mute:light-dark(#64748b,#8b93a1);--line:light-dark(#e5e7eb,#262a32);--soft:light-dark(#eef0f3,#14171c);--acc:light-dark(#2563eb,#5b8cff);--accink:#fff;--hot:#dc2626;--sh:light-dark(0 1px 2px rgba(15,23,42,.06),0 1px 2px rgba(0,0,0,.4))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 14px;background:var(--card);color:var(--ink);font-weight:500}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.w{max-width:1160px;margin:0 auto}
+header{padding:32px 16px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+h1{font-size:32px;line-height:1.1;margin:0 0 8px;font-weight:600;letter-spacing:-.02em}
+h2{font-size:20px;margin:0 0 4px;font-weight:500;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0}
+.me{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--mute)}
+.me b{color:var(--ink);font-weight:500}
+.chip{border-radius:6px;padding:2px 8px;font-size:13px;font-weight:500;background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+section{padding:24px 16px}
+.lead{color:var(--mute);margin:0 0 16px;font-size:14px}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.team{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--sh)}
+.team.in{border-color:var(--acc)}
+.team h3{margin:0;font-size:16px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.team h3 span{color:var(--mute);font-weight:400;font-size:13px;font-variant-numeric:tabular-nums}
+.team p{margin:0;color:var(--mute);font-size:14px}
+.ppl{font-size:14px;min-height:20px;margin-bottom:4px}
+.ppl span:not(:last-child)::after{content:", "}
+.join{margin-top:auto}
+.join:disabled{opacity:.5;cursor:default}
+.team.in .join{color:var(--mute)}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:var(--sh)}
+.bar label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px;font-weight:500}
+.bar input,.bar select{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink)}
+#t-title{width:min(320px,80vw)}
+.add{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.board{grid-template-columns:minmax(0,1fr)}}
+.col{border-radius:12px;padding:12px;min-height:140px;background:var(--soft)}
+.col h4{margin:0 4px 12px;font-size:14px;font-weight:500;color:var(--mute);display:flex;justify-content:space-between}
+.col h4 span{font-weight:400;font-variant-numeric:tabular-nums}
+.task{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:8px;box-shadow:var(--sh)}
+.task b{display:block;font-weight:500;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:0 12px;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+.late{color:var(--hot);font-weight:500}
+.acts{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.acts button{min-height:32px;padding:0 6px;font-size:13px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-color:transparent}
+.acts button:hover{border-color:var(--line)}
+.acts svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.acts .del{margin-left:auto;background:none;color:var(--mute);width:32px;padding:0;justify-content:center}
+.acts .del:hover{color:var(--hot)}
+.empty{color:var(--mute);font-size:13px;padding:4px}
+.note{font-size:13px;color:var(--mute);margin-top:16px}
+#msg{min-height:20px;font-size:14px;color:var(--hot);margin:0 0 6px}
+@media(prefers-reduced-motion:no-preference){button,.team{transition:border-color .15s,background .15s}}
+
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.tools{display:flex;gap:8px}
+.me img{width:24px;height:24px;border-radius:50%}
+.gate{max-width:420px;width:calc(100% - 32px);margin:48px auto;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px 24px;box-shadow:var(--sh)}
+.gate p{color:var(--mute);margin:8px 0 20px}
+.tabs{display:flex;gap:4px;margin:16px 0 -17px;overflow-x:auto}
+.tabs a{padding:10px 12px;color:var(--mute);text-decoration:none;font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current=page]{color:var(--acc);border-bottom-color:var(--acc)}
+.post{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:12px;box-shadow:var(--sh)}
+.post h3{margin:0 0 4px;font-size:16px;font-weight:500;overflow-wrap:anywhere}
+.post .body{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 12px}
+.pform{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:var(--sh)}
+.pform input,.pform textarea{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink);width:100%}
+.pform textarea{min-height:96px;resize:vertical}
+.pform .row{display:flex;gap:8px;justify-content:flex-end}
+#msg:empty{display:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="w">
+<div class="top">
+<div>
+<h1>Solar Regatta</h1>
+<p class="sub">Team tasks, subteams and announcements</p>
+</div>
+<div class="tools">
+<button id="theme" type="button" aria-label="Switch light or dark mode">Theme: Auto</button>
+<button id="signout" type="button" hidden>Sign out</button>
+</div>
+</div>
+<div class="me" id="me">Loading…</div>
+<nav class="tabs" id="tabs" hidden aria-label="Sections">
+<a href="#tasks" data-tab="tasks">Taskboard</a>
+<a href="#teams" data-tab="teams">Teams</a>
+<a href="#news" data-tab="news">Announcements</a>
+</nav>
+</div></header>
+
+<div id="gate" class="gate" hidden>
+<h2>Sign in to the team board</h2>
+<p id="gate-msg">Use your Google account to join subteams and edit tasks</p>
+<button class="add" id="signin" type="button">Sign in with Google</button>
+</div>
+
+<main id="app" hidden>
+<p id="msg" role="status" class="w" style="padding:12px 16px 0"></p>
+
+<section id="tab-tasks"><div class="w">
+<h2>Task board</h2>
+<p class="lead">Add a task, take it and move it right as it gets done</p>
+<form class="bar" id="addf">
+<label>New task<input id="t-title" placeholder="e.g. Seal pontoon seams" maxlength="120" required></label>
+<label>Subteam<select id="t-team"></select></label>
+<label>Due<input id="t-due" type="date"></label>
+<button class="add" type="submit">Add task</button>
+<label style="margin-left:auto">Show<select id="filter"><option value="">All subteams</option><option value="mine">My subteams</option></select></label>
+</form>
+<div class="board" id="board"></div>
+</div></section>
+
+<section id="tab-teams" hidden><div class="w">
+<h2>Subteams</h2>
+<p class="lead">Join as many as you like and see who's on each one</p>
+<div class="teams" id="teams"></div>
+</div></section>
+
+<section id="tab-news" hidden><div class="w">
+<h2>Announcements</h2>
+<p class="lead">Anyone on the team can post and edit their own posts</p>
+<form class="pform" id="postf">
+<input id="p-title" placeholder="Title, optional" maxlength="100" aria-label="Announcement title">
+<textarea id="p-body" placeholder="Message" maxlength="2000" required aria-label="Announcement text"></textarea>
+<div class="row"><button type="button" id="p-cancel" hidden>Cancel edit</button><button class="add" type="submit" id="p-submit">Post</button></div>
+</form>
+<div id="posts"></div>
+</div></section>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

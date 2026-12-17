@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Optional: only allow school accounts. Put your school's email domain
+    // between the quotes, for example 'delta.edu'. Leave '' to allow any Google account.
+    // Use the same value as ALLOWED_DOMAIN in firebase-config.js.
+    function schoolDomain() { return ''; }
+
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && (schoolDomain() == ''
+            || request.auth.token.email.lower().split('@')[1] == schoolDomain());
+    }
+
+    function validTeams(t) {
+      return t is list && t.size() <= 6
+        && t.hasOnly(['pontoon', 'hydrofoil', 'electrical', 'propeller', 'steering', 'design']);
+    }
+
+    // One document per person. You can only create, change or delete your own,
+    // so you can only join or leave subteams for yourself.
+    match /members/{uid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'teams', 'updated'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && (!('teams' in request.resource.data) || validTeams(request.resource.data.teams));
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    function validTask(d) {
+      return d.keys().hasOnly(['title', 'team', 'due', 'status', 'assignee', 'createdBy', 'created'])
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 120
+        && d.team in ['pontoon', 'hydrofoil', 'electrical', 'propeller', 'steering', 'design']
+        && d.status in ['todo', 'doing', 'test', 'done']
+        && d.due is string && d.due.size() <= 10
+        && d.assignee is string;
+    }
+
+    // Any teammate can add, move and delete tasks.
+    // You can assign a task to yourself or unassign it, but not assign someone else.
+    match /tasks/{taskId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && validTask(request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.assignee in ['', request.auth.uid];
+      allow update: if signedIn() && validTask(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.created == resource.data.created
+        && (request.resource.data.assignee == resource.data.assignee
+            || request.resource.data.assignee in ['', request.auth.uid]);
+      allow delete: if signedIn();
+    }
+
+    function validPost(d) {
+      return d.keys().hasOnly(['title', 'body', 'author', 'created', 'edited'])
+        && d.title is string && d.title.size() <= 100
+        && d.body is string && d.body.size() > 0 && d.body.size() <= 2000;
+    }
+
+    // Announcements: any teammate can post. Only the person who posted it
+    // can edit or delete it.
+    match /announcements/{postId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && validPost(request.resource.data)
+        && request.resource.data.author == request.auth.uid;
+      allow update: if signedIn() && validPost(request.resource.data)
+        && resource.data.author == request.auth.uid
+        && request.resource.data.author == resource.data.author
+        && request.resource.data.created == resource.data.created;
+      allow delete: if signedIn() && resource.data.author == request.auth.uid;
+    }
+  }
+}
